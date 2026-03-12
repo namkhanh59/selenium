@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HMS — Hotel Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0d1b2e;
+    --gold: #c9a84c;
+    --gold-light: #f0d48a;
+    --cream: #f8f4ec;
+    --slate: #6b7c93;
+    --glass: rgba(255,255,255,0.06);
+    --glass-border: rgba(201,168,76,0.2);
+    --red: #e05252;
+    --green: #4caf7d;
+    --blue: #4a90d9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--navy);
+    color: #e8e4dc;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE TEXTURE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0; opacity: 0.5;
+  }
+
+  /* ── NAVIGATION ─────────────────────────── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem;
+    height: 64px;
+    background: rgba(13,27,46,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .nav-brand {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    color: var(--gold);
+    letter-spacing: 0.05em;
+  }
+  .nav-brand span { color: #e8e4dc; font-weight: 400; }
+  .nav-links { display: flex; gap: 0.25rem; }
+  .nav-btn {
+    background: none; border: none; cursor: pointer;
+    padding: 0.4rem 0.85rem; border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem; font-weight: 500;
+    color: var(--slate); transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .nav-btn:hover, .nav-btn.active {
+    background: var(--glass); color: var(--gold);
+    border: 1px solid var(--glass-border);
+  }
+  .nav-btn { border: 1px solid transparent; }
+  .nav-user {
+    display: flex; align-items: center; gap: 0.6rem;
+    font-size: 0.82rem; color: var(--slate);
+  }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), #8b6914);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 700; color: var(--navy);
+    cursor: pointer;
+  }
+
+  /* ── PAGES ──────────────────────────────── */
+  .page { display: none; padding: 80px 2rem 2rem; min-height: 100vh; position: relative; z-index: 1; }
+  .page.active { display: block; animation: fadein 0.35s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── PAGE HEADER ──── */
+  .page-header {
+    margin-bottom: 2rem;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+  .page-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem; font-weight: 700;
+    color: var(--cream);
+  }
+  .page-title span { color: var(--gold); }
+  .page-sub { color: var(--slate); font-size: 0.85rem; margin-top: 0.25rem; }
+
+  /* ── CARDS & PANELS ─ */
+  .card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    backdrop-filter: blur(4px);
+  }
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem; color: var(--gold);
+    margin-bottom: 1.2rem; letter-spacing: 0.03em;
+  }
+
+  /* ── FORMS ───────────────────────────────── */
+  .form-group { margin-bottom: 1rem; }
+  label {
+    display: block; font-size: 0.78rem; font-weight: 500;
+    color: var(--slate); margin-bottom: 0.35rem;
+    letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  input, select, textarea {
+    width: 100%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 0.65rem 0.9rem;
+    color: #e8e4dc;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--gold);
+    background: rgba(201,168,76,0.06);
+  }
+  input::placeholder { color: rgba(255,255,255,0.25); }
+  select option { background: var(--navy); }
+  .input-error { border-color: var(--red) !important; }
+  .error-msg {
+    color: var(--red); font-size: 0.78rem; margin-top: 0.3rem; display: none;
+  }
+  .error-msg.show { display: block; }
+
+  /* ── BUTTONS ─────────────────────────────── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.6rem 1.4rem; border-radius: 8px; border: none;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    font-size: 0.875rem; font-weight: 600; transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .btn-gold {
+    background: linear-gradient(135deg, var(--gold), #8b6914);
+    color: var(--navy);
+  }
+  .btn-gold:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(201,168,76,0.3); }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--glass-border);
+    color: var(--gold);
+  }
+  .btn-outline:hover { background: var(--glass); }
+  .btn-danger { background: rgba(224,82,82,0.15); border: 1px solid rgba(224,82,82,0.3); color: var(--red); }
+  .btn-danger:hover { background: rgba(224,82,82,0.25); }
+  .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.78rem; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+  /* ── TABLES ──────────────────────────────── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  th {
+    text-align: left; padding: 0.75rem 1rem;
+    font-size: 0.72rem; font-weight: 600;
+    color: var(--slate); letter-spacing: 0.07em; text-transform: uppercase;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  td {
+    padding: 0.85rem 1rem; border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: #ccc9c1;
+  }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* ── BADGES ──────────────────────────────── */
+  .badge {
+    display: inline-block; padding: 0.2rem 0.65rem; border-radius: 20px;
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em;
+  }
+  .badge-green  { background: rgba(76,175,125,0.15); color: var(--green); border: 1px solid rgba(76,175,125,0.3); }
+  .badge-red    { background: rgba(224,82,82,0.15);  color: var(--red);   border: 1px solid rgba(224,82,82,0.3); }
+  .badge-gold   { background: rgba(201,168,76,0.15); color: var(--gold);  border: 1px solid rgba(201,168,76,0.3); }
+  .badge-blue   { background: rgba(74,144,217,0.15); color: var(--blue);  border: 1px solid rgba(74,144,217,0.3); }
+  .badge-slate  { background: rgba(107,124,147,0.15);color: var(--slate); border: 1px solid rgba(107,124,147,0.3); }
+
+  /* ── GRID HELPERS ────────────────────────── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; }
+  @media (max-width: 900px) { .grid-4 { grid-template-columns: 1fr 1fr; } .grid-3 { grid-template-columns: 1fr; } }
+  @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } .grid-4 { grid-template-columns: 1fr; } }
+
+  /* ── STAT CARDS ──────────────────────────── */
+  .stat-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px; padding: 1.25rem;
+    position: relative; overflow: hidden;
+  }
+  .stat-card::after {
+    content: attr(data-icon);
+    position: absolute; right: 1rem; top: 1rem;
+    font-size: 2rem; opacity: 0.1;
+  }
+  .stat-label { font-size: 0.72rem; color: var(--slate); text-transform: uppercase; letter-spacing: 0.07em; }
+  .stat-value { font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--gold); margin: 0.35rem 0 0.25rem; }
+  .stat-sub { font-size: 0.8rem; color: var(--slate); }
+
+  /* ── LOGIN PAGE ──────────────────────────── */
+  #page-login {
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 30% 50%, rgba(201,168,76,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(74,144,217,0.06) 0%, transparent 50%);
+  }
+  .login-box {
+    width: 100%; max-width: 400px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px; padding: 2.5rem;
+    backdrop-filter: blur(8px);
+  }
+  .login-logo {
+    text-align: center; margin-bottom: 2rem;
+  }
+  .login-logo h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem; color: var(--gold); margin-bottom: 0.25rem;
+  }
+  .login-logo p { color: var(--slate); font-size: 0.85rem; }
+  .login-divider {
+    border: none; border-top: 1px solid rgba(255,255,255,0.08); margin: 1.5rem 0;
+  }
+
+  /* ── ALERTS / TOASTS ──────────────────────── */
+  #toast-container {
+    position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 999;
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+  .toast {
+    padding: 0.85rem 1.2rem; border-radius: 10px; min-width: 260px;
+    font-size: 0.875rem; font-weight: 500;
+    animation: slideIn 0.3s ease;
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+  .toast-success { background: rgba(76,175,125,0.2); border: 1px solid rgba(76,175,125,0.4); color: #7de0a8; }
+  .toast-error   { background: rgba(224,82,82,0.2);  border: 1px solid rgba(224,82,82,0.4);  color: #f08080; }
+  .toast-info    { background: rgba(74,144,217,0.2); border: 1px solid rgba(74,144,217,0.4); color: #82b8f5; }
+  @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* ── MODAL ───────────────────────────────── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 500; display: none; align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #0f2035; border: 1px solid var(--glass-border);
+    border-radius: 16px; padding: 2rem; width: 90%; max-width: 560px;
+    max-height: 80vh; overflow-y: auto;
+    animation: fadein 0.2s ease;
+  }
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem; color: var(--gold); margin-bottom: 1.25rem;
+  }
+  .modal-footer { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; }
+
+  /* ── ROOMS PAGE ──────────────────────────── */
+  .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+  .room-card {
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 1.1rem; cursor: pointer; transition: all 0.2s;
+    position: relative;
+  }
+  .room-card:hover { border-color: var(--gold); background: rgba(201,168,76,0.05); }
+  .room-card.occupied { border-color: rgba(224,82,82,0.4); }
+  .room-card.maintenance { border-color: rgba(107,124,147,0.4); }
+  .room-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem; color: var(--cream); margin-bottom: 0.4rem;
+  }
+  .room-type { font-size: 0.78rem; color: var(--slate); }
+  .room-price { font-size: 0.82rem; color: var(--gold); margin-top: 0.4rem; }
+
+  /* ── PROGRESS BAR ────────────────────────── */
+  .progress-bar {
+    height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden;
+  }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-light)); border-radius: 3px; transition: width 0.5s ease; }
+
+
+  /* ── DASHBOARD ENHANCEMENTS ─────────────── */
+  .kpi-animated { transition: transform 0.2s, box-shadow 0.2s; }
+  .kpi-animated:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(0,0,0,0.3); }
+
+  .chart-tab {
+    background: none; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 5px; padding: 0.25rem 0.65rem;
+    font-family: 'DM Sans', sans-serif; font-size: 0.75rem;
+    color: var(--slate); cursor: pointer; transition: all 0.18s;
+  }
+  .chart-tab.active, .chart-tab:hover {
+    background: var(--glass); border-color: var(--glass-border); color: var(--gold);
+  }
+
+  /* Bar chart */
+  .bar-col { display:flex; flex-direction:column; align-items:center; flex:1; position:relative; }
+  .bar-wrap { width:100%; display:flex; justify-content:center; align-items:flex-end; height:140px; }
+  .bar {
+    width: 70%; border-radius: 4px 4px 0 0;
+    background: linear-gradient(180deg, var(--gold), rgba(201,168,76,0.4));
+    transition: height 0.6s cubic-bezier(.23,1,.32,1);
+    cursor: pointer; position: relative;
+  }
+  .bar:hover { filter: brightness(1.25); }
+  .bar-val {
+    position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+    font-size: 0.65rem; color: var(--gold); white-space: nowrap;
+  }
+  .bar-label { font-size: 0.68rem; color: var(--slate); margin-top: 4px; text-align: center; }
+  .bar-today .bar { background: linear-gradient(180deg, #f0d48a, var(--gold)); box-shadow: 0 0 12px rgba(201,168,76,0.35); }
+
+  /* Quick action buttons */
+  .quick-action-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
+    padding: 0.75rem 0.5rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.03); cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 0.75rem; color: var(--slate);
+    transition: all 0.2s;
+  }
+  .quick-action-btn:hover {
+    border-color: var(--glass-border); background: rgba(201,168,76,0.06);
+    color: var(--gold); transform: translateY(-2px);
+  }
+
+  /* Alert items */
+  .alert-item {
+    display: flex; gap: 0.6rem; padding: 0.6rem 0.75rem;
+    border-radius: 8px; font-size: 0.8rem; align-items: flex-start;
+  }
+  .alert-warn { background: rgba(201,168,76,0.08); border: 1px solid rgba(201,168,76,0.2); }
+  .alert-info { background: rgba(74,144,217,0.08); border: 1px solid rgba(74,144,217,0.2); }
+  .alert-danger { background: rgba(224,82,82,0.08); border: 1px solid rgba(224,82,82,0.2); }
+
+  /* Donut legend */
+  .legend-row { display:flex; align-items:center; gap:0.5rem; font-size:0.78rem; }
+  .legend-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+  /* ── SCROLLBAR ───────────────────────────── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.3); border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<!-- NAVIGATION -->
+<nav id="main-nav" style="display:none">
+  <div class="nav-brand">HMS <span>/ Hotel Management</span></div>
+  <div class="nav-links">
+    <button class="nav-btn active" data-page="dashboard" onclick="navigate('dashboard')">Dashboard</button>
+    <button class="nav-btn" data-page="booking" onclick="navigate('booking')">Đặt phòng</button>
+    <button class="nav-btn" data-page="checkin" onclick="navigate('checkin')">Check-in</button>
+    <button class="nav-btn" data-page="checkout" onclick="navigate('checkout')">Check-out</button>
+    <button class="nav-btn" data-page="rooms" onclick="navigate('rooms')">Phòng</button>
+    <button class="nav-btn" data-page="billing" onclick="navigate('billing')">Thanh toán</button>
+    <button class="nav-btn admin-only" data-page="staff" onclick="navigate('staff')">Nhân sự</button>
+    <button class="nav-btn admin-only" data-page="reports" onclick="navigate('reports')">Báo cáo</button>
+  </div>
+  <div class="nav-user">
+    <span id="nav-username">receptionist01</span>
+    <div class="avatar" id="avatar-btn" onclick="handleLogout()">R</div>
+  </div>
+</nav>
+
+<!-- ══════════ LOGIN PAGE ══════════ -->
+<div class="page active" id="page-login" style="padding-top:0">
+  <div class="login-box">
+    <div class="login-logo">
+      <h1>HMS</h1>
+      <p>Hotel Management System</p>
+    </div>
+    <div class="form-group">
+      <label>Tên đăng nhập</label>
+      <input type="text" id="login-username" data-testid="username-input" placeholder="username" autocomplete="off">
+      <div class="error-msg" id="err-username">Vui lòng nhập tên đăng nhập</div>
+    </div>
+    <div class="form-group">
+      <label>Mật khẩu</label>
+      <input type="password" id="login-password" data-testid="password-input" placeholder="••••••••">
+      <div class="error-msg" id="err-password">Vui lòng nhập mật khẩu</div>
+    </div>
+    <div class="error-msg show" id="err-login" style="margin-bottom:0.75rem;display:none"></div>
+    <button class="btn btn-gold" style="width:100%" id="login-btn" data-testid="login-btn" onclick="handleLogin()">
+      Đăng nhập
+    </button>
+    <hr class="login-divider">
+    <div style="font-size:0.75rem;color:var(--slate);text-align:center">
+      <strong style="color:var(--gold-light)">Accounts:</strong><br>
+      admin / Admin@2026 &nbsp;|&nbsp; receptionist01 / Test@1234<br>
+      manager / Manager@2026
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ DASHBOARD ══════════ -->
+<div class="page" id="page-dashboard">
+
+  <!-- Header row -->
+  <div class="page-header">
+    <div>
+      <div class="page-title">Good morning, <span id="dash-name">—</span> 👋</div>
+      <div class="page-sub">Hôm nay: <span id="today-date"></span> · Khách sạn Grand HMS · <span id="dash-shift" style="color:var(--gold)"></span></div>
+    </div>
+    <div style="display:flex;gap:0.5rem">
+      <button class="btn btn-outline btn-sm" onclick="refreshDashboard()">↻ Làm mới</button>
+      <button class="btn btn-gold btn-sm" onclick="navigate('booking');openModal('modal-new-booking')">+ Đặt phòng</button>
+    </div>
+  </div>
+
+  <!-- ── KPI Cards ── -->
+  <div class="grid-4" style="margin-bottom:1.5rem" id="kpi-grid">
+    <div class="stat-card kpi-animated" data-icon="🛏" id="kpi-occupied">
+      <div class="stat-label">Phòng đang ở</div>
+      <div class="stat-value" id="stat-occupied">—</div>
+      <div class="stat-sub">/ <span id="stat-total">50</span> phòng tổng</div>
+      <div class="progress-bar" style="margin-top:0.75rem">
+        <div class="progress-fill" id="occ-bar" style="width:0%"></div>
+      </div>
+      <div style="font-size:0.72rem;color:var(--slate);margin-top:0.35rem" id="occ-pct"></div>
+    </div>
+    <div class="stat-card kpi-animated" data-icon="📋" id="kpi-checkin">
+      <div class="stat-label">Hoạt động hôm nay</div>
+      <div class="stat-value" id="stat-activity">—</div>
+      <div class="stat-sub"><span id="stat-ci-count" style="color:var(--green)">0 check-in</span> · <span id="stat-co-count" style="color:var(--blue)">0 check-out</span></div>
+    </div>
+    <div class="stat-card kpi-animated" data-icon="💰" id="kpi-revenue">
+      <div class="stat-label">Doanh thu hôm nay</div>
+      <div class="stat-value" id="stat-revenue">—</div>
+      <div class="stat-sub" id="stat-rev-trend"></div>
+    </div>
+    <div class="stat-card kpi-animated" data-icon="🔑" id="kpi-available">
+      <div class="stat-label">Phòng trống / Bảo trì</div>
+      <div class="stat-value" id="stat-available">—</div>
+      <div class="stat-sub"><span id="stat-maint-count" style="color:var(--slate)">0 bảo trì</span> · <span id="stat-clean-count" style="color:var(--gold)">0 cần dọn</span></div>
+    </div>
+  </div>
+
+  <!-- ── Main grid ── -->
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.25rem;margin-bottom:1.25rem">
+
+    <!-- Revenue 7-day bar chart -->
+    <div class="card" style="grid-column:span 2">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.2rem">
+        <div class="card-title" style="margin-bottom:0">📊 Doanh thu 7 ngày gần nhất</div>
+        <div style="display:flex;gap:0.4rem">
+          <button class="chart-tab active" id="tab-revenue" onclick="switchChart('revenue')">Doanh thu</button>
+          <button class="chart-tab" id="tab-occupancy" onclick="switchChart('occupancy')">Công suất</button>
+        </div>
+      </div>
+      <div id="bar-chart-area" style="height:160px;display:flex;align-items:flex-end;gap:6px;padding-bottom:20px;position:relative">
+        <!-- Bars generated by JS -->
+      </div>
+      <div id="bar-chart-labels" style="display:flex;gap:6px;margin-top:2px"></div>
+    </div>
+
+    <!-- Room status donut -->
+    <div class="card">
+      <div class="card-title">🏨 Trạng thái phòng</div>
+      <div style="display:flex;justify-content:center;margin-bottom:1rem">
+        <svg id="donut-svg" width="130" height="130" viewBox="0 0 130 130">
+          <circle id="donut-bg" cx="65" cy="65" r="50" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="20"/>
+          <circle id="donut-occ"  cx="65" cy="65" r="50" fill="none" stroke="var(--red)"   stroke-width="20" stroke-dasharray="0 314" stroke-linecap="round" transform="rotate(-90 65 65)" style="transition:stroke-dasharray 0.8s ease"/>
+          <circle id="donut-maint"cx="65" cy="65" r="50" fill="none" stroke="var(--slate)" stroke-width="20" stroke-dasharray="0 314" stroke-linecap="round" transform="rotate(-90 65 65)" style="transition:stroke-dasharray 0.8s ease"/>
+          <circle id="donut-clean"cx="65" cy="65" r="50" fill="none" stroke="var(--gold)"  stroke-width="20" stroke-dasharray="0 314" stroke-linecap="round" transform="rotate(-90 65 65)" style="transition:stroke-dasharray 0.8s ease"/>
+          <text x="65" y="60" text-anchor="middle" fill="var(--gold)" font-family="Playfair Display,serif" font-size="22" id="donut-center-val">—</text>
+          <text x="65" y="76" text-anchor="middle" fill="var(--slate)" font-family="DM Sans,sans-serif" font-size="9">PHÒNG TRỐNG</text>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.5rem" id="donut-legend"></div>
+    </div>
+  </div>
+
+  <!-- ── Bottom grid ── -->
+  <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:1.25rem">
+
+    <!-- Today's activity table -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+        <div class="card-title" style="margin-bottom:0">📋 Check-in / Check-out hôm nay</div>
+        <div style="display:flex;gap:0.35rem">
+          <button class="chart-tab active" id="tab-ci" onclick="switchActivity('ci')">Check-in</button>
+          <button class="chart-tab" id="tab-co" onclick="switchActivity('co')">Check-out</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="dash-activity-table">
+          <thead><tr><th>Booking</th><th>Khách</th><th>Phòng</th><th>Trạng thái</th><th></th></tr></thead>
+          <tbody id="dash-activity-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Quick actions + mini alerts -->
+    <div style="display:flex;flex-direction:column;gap:1.25rem">
+
+      <!-- Quick actions -->
+      <div class="card">
+        <div class="card-title">⚡ Thao tác nhanh</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem">
+          <button class="quick-action-btn" onclick="navigate('booking');openModal('modal-new-booking')">
+            <span style="font-size:1.3rem">📝</span>
+            <span>Đặt phòng mới</span>
+          </button>
+          <button class="quick-action-btn" onclick="navigate('checkin')">
+            <span style="font-size:1.3rem">🔑</span>
+            <span>Check-in</span>
+          </button>
+          <button class="quick-action-btn" onclick="navigate('checkout')">
+            <span style="font-size:1.3rem">🧳</span>
+            <span>Check-out</span>
+          </button>
+          <button class="quick-action-btn" onclick="navigate('billing')">
+            <span style="font-size:1.3rem">💳</span>
+            <span>Thanh toán</span>
+          </button>
+          <button class="quick-action-btn" onclick="navigate('rooms')">
+            <span style="font-size:1.3rem">🏨</span>
+            <span>Xem phòng</span>
+          </button>
+          <button class="quick-action-btn admin-only" onclick="navigate('reports')">
+            <span style="font-size:1.3rem">📊</span>
+            <span>Báo cáo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent alerts -->
+      <div class="card" style="flex:1">
+        <div class="card-title">🔔 Cảnh báo & Thông báo</div>
+        <div id="dash-alerts" style="display:flex;flex-direction:column;gap:0.5rem"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ BOOKING PAGE ══════════ -->
+<div class="page" id="page-booking">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Quản lý <span>Đặt phòng</span></div>
+      <div class="page-sub">Tạo và quản lý các đặt phòng</div>
+    </div>
+    <button class="btn btn-gold" onclick="openModal('modal-new-booking')">+ Đặt phòng mới</button>
+  </div>
+  <div class="card" style="margin-bottom:1.25rem">
+    <div style="display:flex;gap:0.75rem;flex-wrap:wrap">
+      <input type="text" placeholder="Tìm theo mã booking, tên khách..." style="max-width:300px" id="search-booking" data-testid="search-booking">
+      <select style="max-width:180px" id="filter-booking-status">
+        <option value="">Tất cả trạng thái</option>
+        <option>Đã xác nhận</option>
+        <option>Đang ở</option>
+        <option>Đã hoàn thành</option>
+        <option>Đã hủy</option>
+      </select>
+      <button class="btn btn-outline btn-sm" onclick="filterBookings()">Lọc</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="table-wrap">
+      <table id="booking-table">
+        <thead><tr><th>Mã booking</th><th>Khách hàng</th><th>Phòng</th><th>Check-in</th><th>Check-out</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody id="booking-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ CHECK-IN PAGE ══════════ -->
+<div class="page" id="page-checkin">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Quản lý <span>Check-in</span></div>
+      <div class="page-sub">Danh sách khách check-in hôm nay</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Booking</th><th>Khách hàng</th><th>Phòng</th><th>Loại phòng</th><th>Ngày đặt</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody id="checkin-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ CHECK-OUT PAGE ══════════ -->
+<div class="page" id="page-checkout">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Quản lý <span>Check-out</span></div>
+      <div class="page-sub">Xử lý check-out và thanh toán</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Booking</th><th>Khách hàng</th><th>Phòng</th><th>Check-out dự kiến</th><th>Tiền phòng</th><th>Dịch vụ</th><th>Tổng</th><th></th></tr></thead>
+        <tbody id="checkout-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ ROOMS PAGE ══════════ -->
+<div class="page" id="page-rooms">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Quản lý <span>Phòng</span></div>
+      <div class="page-sub">Tổng quan trạng thái phòng khách sạn</div>
+    </div>
+    <div style="display:flex;gap:0.5rem">
+      <select id="filter-room-type" onchange="renderRooms()" style="max-width:160px">
+        <option value="">Tất cả loại</option>
+        <option>Standard</option><option>Deluxe</option><option>Suite</option>
+      </select>
+      <select id="filter-room-status" onchange="renderRooms()" style="max-width:160px">
+        <option value="">Tất cả trạng thái</option>
+        <option>Trống</option><option>Đang ở</option><option>Bảo trì</option>
+      </select>
+    </div>
+  </div>
+  <div class="room-grid" id="room-grid"></div>
+</div>
+
+<!-- ══════════ BILLING PAGE ══════════ -->
+<div class="page" id="page-billing">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Thanh toán & <span>Hóa đơn</span></div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Xem hóa đơn phòng</div>
+      <div class="form-group">
+        <label>Số phòng</label>
+        <input type="text" id="bill-room" data-testid="billing-room-input" placeholder="Vd: 201">
+      </div>
+      <div class="form-group">
+        <label>Mã giảm giá</label>
+        <input type="text" id="discount-code" data-testid="discount-input" placeholder="Vd: HOTEL10">
+        <div class="error-msg" id="err-discount"></div>
+      </div>
+      <div style="display:flex;gap:0.5rem">
+        <button class="btn btn-outline btn-sm" onclick="applyDiscount()" data-testid="apply-discount-btn">Áp dụng mã</button>
+        <button class="btn btn-gold btn-sm" onclick="showBill()" data-testid="view-bill-btn">Xem hóa đơn</button>
+      </div>
+      <div id="bill-detail" style="margin-top:1.25rem;display:none">
+        <hr style="border-color:rgba(255,255,255,0.08);margin-bottom:1rem">
+        <table style="width:100%">
+          <tbody id="bill-items"></tbody>
+        </table>
+        <hr style="border-color:rgba(255,255,255,0.08);margin:0.75rem 0">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-weight:600;color:var(--cream)">Tổng thanh toán</span>
+          <span style="font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--gold)" id="bill-total">0đ</span>
+        </div>
+        <div style="display:flex;gap:0.5rem;margin-top:1rem;flex-wrap:wrap">
+          <button class="btn btn-gold btn-sm" onclick="processPayment('cash')" data-testid="pay-cash-btn">💵 Tiền mặt</button>
+          <button class="btn btn-outline btn-sm" onclick="processPayment('card')" data-testid="pay-card-btn">💳 Thẻ ngân hàng</button>
+          <button class="btn btn-outline btn-sm" onclick="processPayment('transfer')">📱 Chuyển khoản</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Lịch sử giao dịch</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Mã GD</th><th>Phòng</th><th>Số tiền</th><th>Phương thức</th><th>Thời gian</th></tr></thead>
+          <tbody id="transaction-history">
+            <tr><td>TXN001</td><td>305</td><td>2.484.000đ</td><td><span class="badge badge-blue">Thẻ</span></td><td>14/03 09:12</td></tr>
+            <tr><td>TXN002</td><td>118</td><td>1.200.000đ</td><td><span class="badge badge-green">Tiền mặt</span></td><td>14/03 11:30</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ STAFF PAGE ══════════ -->
+<div class="page" id="page-staff">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Quản lý <span>Nhân sự</span></div>
+    </div>
+    <button class="btn btn-gold" onclick="openModal('modal-new-staff')">+ Thêm nhân viên</button>
+  </div>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Mã NV</th><th>Họ tên</th><th>Vị trí</th><th>Ca làm việc</th><th>Trạng thái</th></tr></thead>
+        <tbody id="staff-tbody">
+          <tr><td>NV0001</td><td>Nguyễn Thị Hoa</td><td>Receptionist</td><td>Ca sáng</td><td><span class="badge badge-green">Active</span></td></tr>
+          <tr><td>NV0002</td><td>Trần Văn Mạnh</td><td>Housekeeping</td><td>Ca chiều</td><td><span class="badge badge-green">Active</span></td></tr>
+          <tr><td>NV0003</td><td>Lê Thị Lan</td><td>F&amp;B Staff</td><td>Ca sáng</td><td><span class="badge badge-green">Active</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ REPORTS PAGE ══════════ -->
+<div class="page" id="page-reports">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Báo cáo & <span>Thống kê</span></div>
+    </div>
+  </div>
+  <div class="grid-3" style="margin-bottom:1.5rem">
+    <div class="card" style="cursor:pointer" onclick="showReport('revenue')">
+      <div class="card-title">📊 Doanh thu</div>
+      <div style="font-size:0.85rem;color:var(--slate)">Báo cáo doanh thu theo tháng, quý, năm</div>
+    </div>
+    <div class="card" style="cursor:pointer" onclick="showReport('occupancy')">
+      <div class="card-title">🏨 Công suất phòng</div>
+      <div style="font-size:0.85rem;color:var(--slate)">Tỷ lệ lấp đầy và xu hướng</div>
+    </div>
+    <div class="card" style="cursor:pointer" onclick="showReport('vip')">
+      <div class="card-title">⭐ Khách VIP</div>
+      <div style="font-size:0.85rem;color:var(--slate)">Top khách hàng thường xuyên</div>
+    </div>
+  </div>
+  <div class="card" id="report-display" style="display:none">
+    <div id="report-content"></div>
+  </div>
+</div>
+
+<!-- ══════════ MODALS ══════════ -->
+
+<!-- New Booking Modal -->
+<div class="modal-overlay" id="modal-new-booking">
+  <div class="modal">
+    <div class="modal-title">Tạo đặt phòng mới</div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Họ tên khách</label>
+        <input type="text" id="new-guest-name" data-testid="guest-name" placeholder="Nguyễn Văn A">
+      </div>
+      <div class="form-group">
+        <label>Số điện thoại</label>
+        <input type="text" id="new-guest-phone" placeholder="0901234567">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Loại phòng</label>
+        <select id="new-room-type" data-testid="room-type-select" onchange="updateRoomList()">
+          <option value="">-- Chọn loại phòng --</option>
+          <option>Standard</option><option>Deluxe</option><option>Suite</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Số phòng</label>
+        <select id="new-room-number" data-testid="room-select">
+          <option>-- Chọn loại phòng trước --</option>
+        </select>
+        <div class="error-msg" id="err-room-conflict">Phòng đã được đặt trong khoảng thời gian này!</div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Ngày check-in</label>
+        <input type="date" id="new-checkin" data-testid="checkin-date">
+      </div>
+      <div class="form-group">
+        <label>Ngày check-out</label>
+        <input type="date" id="new-checkout" data-testid="checkout-date">
+        <div class="error-msg" id="err-checkout-before">Ngày check-out phải sau ngày check-in!</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Số lượng khách</label>
+      <input type="number" id="new-guests" value="1" min="1" max="4">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-new-booking')">Hủy</button>
+      <button class="btn btn-gold" onclick="createBooking()" data-testid="confirm-booking-btn">Xác nhận đặt phòng</button>
+    </div>
+  </div>
+</div>
+
+<!-- Check-in Modal -->
+<div class="modal-overlay" id="modal-checkin">
+  <div class="modal">
+    <div class="modal-title">Xác nhận Check-in</div>
+    <div id="checkin-modal-info"></div>
+    <div class="form-group" style="margin-top:1rem">
+      <label>Số CMND / Hộ chiếu</label>
+      <input type="text" id="checkin-id-number" data-testid="id-number-input" placeholder="038200012345">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-checkin')">Hủy</button>
+      <button class="btn btn-gold" onclick="confirmCheckin()" data-testid="confirm-checkin-btn">Check-in</button>
+    </div>
+  </div>
+</div>
+
+<!-- Payment Card Modal -->
+<div class="modal-overlay" id="modal-card-payment">
+  <div class="modal">
+    <div class="modal-title">Thanh toán bằng thẻ</div>
+    <div class="form-group">
+      <label>Số thẻ</label>
+      <input type="text" id="card-number" data-testid="card-number" placeholder="9704 xxxx xxxx xxxx" maxlength="19">
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>CVV</label>
+        <input type="text" id="card-cvv" data-testid="card-cvv" placeholder="123" maxlength="3">
+      </div>
+      <div class="form-group">
+        <label>Ngày hết hạn</label>
+        <input type="text" id="card-expiry" data-testid="card-expiry" placeholder="MM/YY" maxlength="5">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>OTP</label>
+      <input type="text" id="card-otp" data-testid="card-otp" placeholder="Nhập OTP được gửi về điện thoại" maxlength="6">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-card-payment')">Hủy</button>
+      <button class="btn btn-gold" onclick="confirmCardPayment()" data-testid="confirm-payment-btn">Xác nhận thanh toán</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Staff Modal -->
+<div class="modal-overlay" id="modal-new-staff">
+  <div class="modal">
+    <div class="modal-title">Thêm nhân viên mới</div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Họ tên</label>
+        <input type="text" id="staff-name" placeholder="Nguyễn Văn X">
+      </div>
+      <div class="form-group">
+        <label>Ngày sinh</label>
+        <input type="date" id="staff-dob">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Vị trí</label>
+        <select id="staff-role">
+          <option>Receptionist</option><option>Housekeeping</option><option>F&B Staff</option><option>Manager</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Ca làm việc</label>
+        <select id="staff-shift">
+          <option>Ca sáng (6:00-14:00)</option><option>Ca chiều (14:00-22:00)</option><option>Ca đêm (22:00-6:00)</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Username hệ thống</label>
+      <input type="text" id="staff-username" placeholder="ten.nv">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-new-staff')">Hủy</button>
+      <button class="btn btn-gold" onclick="addStaff()">Lưu nhân viên</button>
+    </div>
+  </div>
+</div>
+
+<!-- Room Detail Modal -->
+<div class="modal-overlay" id="modal-room-detail">
+  <div class="modal">
+    <div class="modal-title" id="room-detail-title">Chi tiết phòng</div>
+    <div id="room-detail-content"></div>
+    <div class="form-group" style="margin-top:1rem">
+      <label>Thay đổi trạng thái</label>
+      <select id="room-status-change">
+        <option>Trống - Sẵn sàng</option>
+        <option>Đang ở</option>
+        <option>Đang bảo trì</option>
+        <option>Cần dọn dẹp</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-room-detail')">Đóng</button>
+      <button class="btn btn-gold" onclick="updateRoomStatus()">Cập nhật</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<script>
+// ══════════ DATA STORE ══════════
+const ACCOUNTS = {
+  'admin':         { pass: 'Admin@2026',    role: 'admin',        name: 'Admin', initials: 'A' },
+  'receptionist01':{ pass: 'Test@1234',     role: 'receptionist', name: 'Receptionist', initials: 'R' },
+  'manager':       { pass: 'Manager@2026',  role: 'manager',      name: 'Manager', initials: 'M' },
+};
+
+const VALID_DISCOUNTS = { 'HOTEL10': 0.10, 'VIP20': 0.20, 'HMS5': 0.05 };
+let failedLogins = 0;
+let lockedUntil = null;
+let currentUser = null;
+let currentCheckinBooking = null;
+let currentBillRoom = null;
+let currentDiscount = 0;
+let selectedRoom = null;
+
+const ROOMS = [
+  {num:'101', type:'Standard', floor:1, price:800000, status:'Trống', capacity:2},
+  {num:'102', type:'Standard', floor:1, price:800000, status:'Bảo trì', capacity:2},
+  {num:'103', type:'Standard', floor:1, price:800000, status:'Trống', capacity:2},
+  {num:'104', type:'Deluxe',   floor:1, price:1200000, status:'Trống', capacity:2},
+  {num:'201', type:'Deluxe',   floor:2, price:1200000, status:'Đang ở', capacity:2},
+  {num:'202', type:'Deluxe',   floor:2, price:1200000, status:'Trống', capacity:2},
+  {num:'203', type:'Suite',    floor:2, price:3500000, status:'Trống', capacity:4},
+  {num:'301', type:'Suite',    floor:3, price:3500000, status:'Trống', capacity:4},
+  {num:'302', type:'Standard', floor:3, price:800000, status:'Trống', capacity:2},
+  {num:'303', type:'Deluxe',   floor:3, price:1200000, status:'Đang ở', capacity:2},
+  {num:'304', type:'Deluxe',   floor:3, price:1200000, status:'Trống', capacity:2},
+  {num:'305', type:'Suite',    floor:3, price:3500000, status:'Đang ở', capacity:4},
+];
+
+let BOOKINGS = [
+  {id:'BK20260315001', guest:'Nguyễn Văn Bình', phone:'0901234567', room:'201', type:'Deluxe', checkin:'2026-03-15', checkout:'2026-03-17', nights:2, status:'Đã xác nhận', total:2484000},
+  {id:'BK20260315002', guest:'Trần Thị Mai',    phone:'0912345678', room:'305', type:'Suite',  checkin:'2026-03-15', checkout:'2026-03-18', nights:3, status:'Đang ở',      total:11130000},
+  {id:'BK20260315003', guest:'Lê Hoàng Nam',    phone:'0923456789', room:'118', type:'Standard',checkin:'2026-03-15',checkout:'2026-03-16', nights:1, status:'Đã xác nhận',total:864000},
+  {id:'BK20260314001', guest:'Phạm Minh Đức',   phone:'0934567890', room:'303', type:'Deluxe', checkin:'2026-03-14', checkout:'2026-03-16', nights:2, status:'Đang ở',      total:2484000},
+  {id:'BK20260313001', guest:'Hoàng Văn Toàn',  phone:'0945678901', room:'104', type:'Deluxe', checkin:'2026-03-13', checkout:'2026-03-15', nights:2, status:'Đã hoàn thành',total:2484000},
+];
+
+const SERVICES_BY_ROOM = {
+  '201': [{name:'Bữa sáng phòng (x2)', price:300000},{name:'Mini bar', price:250000}],
+  '305': [{name:'Spa (x2)', price:1200000},{name:'Bữa tối phòng', price:800000}],
+  '303': [{name:'Bữa sáng', price:150000}],
+};
+
+// ══════════ NAVIGATION ══════════
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
+  if (page === 'booking')  renderBookings();
+  if (page === 'checkin')  renderCheckin();
+  if (page === 'checkout') renderCheckout();
+  if (page === 'rooms')    renderRooms();
+}
+
+// ══════════ LOGIN ══════════
+function handleLogin() {
+  const user = document.getElementById('login-username').value.trim();
+  const pass = document.getElementById('login-password').value;
+  clearErrors();
+
+  if (!user) { showFieldError('err-username', 'login-username'); return; }
+  if (!pass) { showFieldError('err-password', 'login-password'); return; }
+
+  if (lockedUntil && Date.now() < lockedUntil) {
+    const mins = Math.ceil((lockedUntil - Date.now()) / 60000);
+    showLoginError(`Tài khoản tạm khóa, vui lòng thử lại sau ${mins} phút`);
+    return;
+  }
+
+  const account = ACCOUNTS[user];
+  if (!account || account.pass !== pass) {
+    failedLogins++;
+    if (failedLogins >= 5) {
+      lockedUntil = Date.now() + 30 * 60 * 1000;
+      showLoginError('Tài khoản tạm khóa 30 phút do nhập sai quá nhiều lần');
+      document.getElementById('login-btn').disabled = true;
+    } else {
+      showLoginError(`Tên đăng nhập hoặc mật khẩu không đúng (${failedLogins}/5)`);
+    }
+    return;
+  }
+
+  failedLogins = 0;
+  currentUser = { ...account, username: user };
+  document.getElementById('main-nav').style.display = 'flex';
+  document.getElementById('nav-username').textContent = user;
+  document.getElementById('avatar-btn').textContent = account.initials;
+  document.getElementById('dash-name').textContent = account.name;
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('vi-VN');
+
+  if (account.role !== 'admin' && account.role !== 'manager') {
+    document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+  } else {
+    document.querySelectorAll('.admin-only').forEach(el => el.style.display = '');
+  }
+
+  document.getElementById('page-login').classList.remove('active');
+  document.getElementById('page-dashboard').classList.add('active');
+  // Detect shift
+  const hr = new Date().getHours();
+  document.getElementById('dash-shift').textContent = hr < 14 ? 'Ca sáng' : hr < 22 ? 'Ca chiều' : 'Ca đêm';
+  setTimeout(refreshDashboard, 100);
+  showToast('success', `Chào mừng ${account.name}!`);
+}
+
+function handleLogout() {
+  if (!confirm('Bạn có chắc muốn đăng xuất?')) return;
+  currentUser = null;
+  document.getElementById('main-nav').style.display = 'none';
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-login').classList.add('active');
+  document.getElementById('login-username').value = '';
+  document.getElementById('login-password').value = '';
+  showToast('info', 'Đã đăng xuất thành công');
+}
+
+function clearErrors() {
+  document.querySelectorAll('.error-msg').forEach(e => e.classList.remove('show'));
+  document.querySelectorAll('.input-error').forEach(i => i.classList.remove('input-error'));
+}
+function showFieldError(errId, inputId) {
+  document.getElementById(errId).classList.add('show');
+  document.getElementById(inputId).classList.add('input-error');
+}
+function showLoginError(msg) {
+  const el = document.getElementById('err-login');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+// ══════════ BOOKING ══════════
+function renderBookings() {
+  const tbody = document.getElementById('booking-tbody');
+  const search = document.getElementById('search-booking').value.toLowerCase();
+  const status = document.getElementById('filter-booking-status').value;
+  const filtered = BOOKINGS.filter(b =>
+    (!search || b.id.toLowerCase().includes(search) || b.guest.toLowerCase().includes(search)) &&
+    (!status || b.status === status)
+  );
+  tbody.innerHTML = filtered.map(b => `
+    <tr>
+      <td><strong style="color:var(--gold)">${b.id}</strong></td>
+      <td>${b.guest}</td>
+      <td>${b.room}</td>
+      <td>${formatDate(b.checkin)}</td>
+      <td>${formatDate(b.checkout)}</td>
+      <td>${fmtMoney(b.total)}</td>
+      <td>${statusBadge(b.status)}</td>
+      <td>
+        ${b.status === 'Đã xác nhận' ? `<button class="btn btn-danger btn-sm" onclick="cancelBooking('${b.id}')">Hủy</button>` : ''}
+      </td>
+    </tr>`).join('');
+}
+
+function filterBookings() { renderBookings(); }
+
+function cancelBooking(id) {
+  if (!confirm('Bạn có chắc muốn hủy booking này?')) return;
+  const b = BOOKINGS.find(x => x.id === id);
+  if (b) {
+    b.status = 'Đã hủy';
+    const room = ROOMS.find(r => r.num === b.room);
+    if (room && room.status === 'Đang ở') room.status = 'Trống';
+    renderBookings();
+    showToast('success', `Đã hủy booking ${id}`);
+  }
+}
+
+function updateRoomList() {
+  const type = document.getElementById('new-room-type').value;
+  const sel = document.getElementById('new-room-number');
+  const available = ROOMS.filter(r => r.type === type && r.status === 'Trống');
+  sel.innerHTML = available.length
+    ? available.map(r => `<option value="${r.num}">Phòng ${r.num} – ${fmtMoney(r.price)}/đêm</option>`).join('')
+    : '<option>Không có phòng trống</option>';
+}
+
+function createBooking() {
+  const name = document.getElementById('new-guest-name').value.trim();
+  const type = document.getElementById('new-room-type').value;
+  const room = document.getElementById('new-room-number').value;
+  const ci = document.getElementById('new-checkin').value;
+  const co = document.getElementById('new-checkout').value;
+  const guests = document.getElementById('new-guests').value;
+
+  document.getElementById('err-checkout-before').classList.remove('show');
+  document.getElementById('err-room-conflict').classList.remove('show');
+
+  if (!name || !type || !ci || !co) { showToast('error','Vui lòng điền đầy đủ thông tin'); return; }
+  if (new Date(co) <= new Date(ci)) {
+    document.getElementById('err-checkout-before').classList.add('show');
+    return;
+  }
+  // Check conflict
+  const conflict = BOOKINGS.some(b => b.room === room && b.status !== 'Đã hủy' && b.status !== 'Đã hoàn thành' &&
+    !(co <= b.checkin || ci >= b.checkout));
+  if (conflict) {
+    document.getElementById('err-room-conflict').classList.add('show');
+    return;
+  }
+
+  const nights = Math.ceil((new Date(co) - new Date(ci)) / 86400000);
+  const roomData = ROOMS.find(r => r.num === room);
+  const baseTotal = roomData ? roomData.price * nights * 1.08 : 0;
+  const newId = 'BK' + Date.now().toString().slice(-10);
+
+  BOOKINGS.unshift({ id:newId, guest:name, phone:'', room, type, checkin:ci, checkout:co, nights, status:'Đã xác nhận', total:Math.round(baseTotal) });
+  closeModal('modal-new-booking');
+  renderBookings();
+  showToast('success', `Đặt phòng thành công! Mã: ${newId}`);
+}
+
+// ══════════ CHECK-IN ══════════
+function renderCheckin() {
+  const tbody = document.getElementById('checkin-tbody');
+  const list = BOOKINGS.filter(b => b.status === 'Đã xác nhận');
+  tbody.innerHTML = list.map(b => `
+    <tr>
+      <td><strong style="color:var(--gold)">${b.id}</strong></td>
+      <td>${b.guest}</td>
+      <td>${b.room}</td>
+      <td>${b.type}</td>
+      <td>${formatDate(b.checkin)}</td>
+      <td><span class="badge badge-gold">Chờ check-in</span></td>
+      <td><button class="btn btn-gold btn-sm" data-testid="checkin-btn-${b.id}" onclick="openCheckin('${b.id}')">Check-in</button></td>
+    </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--slate)">Không có booking chờ check-in</td></tr>';
+}
+
+function openCheckin(id) {
+  const b = BOOKINGS.find(x => x.id === id);
+  currentCheckinBooking = id;
+  document.getElementById('checkin-modal-info').innerHTML = `
+    <div style="background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.2);border-radius:8px;padding:1rem">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;font-size:0.85rem">
+        <div><span style="color:var(--slate)">Khách:</span> <strong>${b.guest}</strong></div>
+        <div><span style="color:var(--slate)">Phòng:</span> <strong>${b.room} (${b.type})</strong></div>
+        <div><span style="color:var(--slate)">Check-in:</span> ${formatDate(b.checkin)}</div>
+        <div><span style="color:var(--slate)">Check-out:</span> ${formatDate(b.checkout)}</div>
+      </div>
+    </div>`;
+  openModal('modal-checkin');
+}
+
+function confirmCheckin() {
+  const idNum = document.getElementById('checkin-id-number').value.trim();
+  if (!idNum) { showToast('error','Vui lòng nhập số CMND/hộ chiếu'); return; }
+  const b = BOOKINGS.find(x => x.id === currentCheckinBooking);
+  if (b) {
+    b.status = 'Đang ở';
+    const room = ROOMS.find(r => r.num === b.room);
+    if (room) room.status = 'Đang ở';
+    closeModal('modal-checkin');
+    renderCheckin();
+    showToast('success', `Check-in thành công! Phòng ${b.room} – Thẻ phòng đã in`);
+  }
+}
+
+// ══════════ CHECK-OUT ══════════
+function renderCheckout() {
+  const tbody = document.getElementById('checkout-tbody');
+  const list = BOOKINGS.filter(b => b.status === 'Đang ở');
+  tbody.innerHTML = list.map(b => {
+    const svcs = SERVICES_BY_ROOM[b.room] || [];
+    const svcTotal = svcs.reduce((s, v) => s + v.price, 0);
+    const roomTotal = b.total;
+    const grand = roomTotal + svcTotal;
+    return `<tr>
+      <td><strong style="color:var(--gold)">${b.id}</strong></td>
+      <td>${b.guest}</td>
+      <td>${b.room}</td>
+      <td>${formatDate(b.checkout)}</td>
+      <td>${fmtMoney(roomTotal)}</td>
+      <td>${fmtMoney(svcTotal)}</td>
+      <td><strong style="color:var(--gold)">${fmtMoney(grand)}</strong></td>
+      <td><button class="btn btn-gold btn-sm" data-testid="checkout-btn-${b.id}" onclick="doCheckout('${b.id}')">Check-out</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--slate)">Không có khách đang ở</td></tr>';
+}
+
+function doCheckout(id) {
+  if (!confirm('Xác nhận check-out và in hóa đơn?')) return;
+  const b = BOOKINGS.find(x => x.id === id);
+  if (b) {
+    b.status = 'Đã hoàn thành';
+    const room = ROOMS.find(r => r.num === b.room);
+    if (room) room.status = 'Cần dọn dẹp';
+    renderCheckout();
+    showToast('success', `Check-out thành công! Hóa đơn đã in.`);
+  }
+}
+
+// ══════════ ROOMS ══════════
+function renderRooms() {
+  const typeFilter = document.getElementById('filter-room-type').value;
+  const statusFilter = document.getElementById('filter-room-status').value;
+  const grid = document.getElementById('room-grid');
+  const filtered = ROOMS.filter(r =>
+    (!typeFilter || r.type === typeFilter) &&
+    (!statusFilter || r.status.includes(statusFilter))
+  );
+  grid.innerHTML = filtered.map(r => `
+    <div class="room-card ${r.status === 'Đang ở' ? 'occupied' : r.status.includes('Bảo') ? 'maintenance' : ''}"
+         onclick="openRoomDetail('${r.num}')" data-testid="room-card-${r.num}">
+      <div class="room-number">${r.num}</div>
+      <div class="room-type">${r.type} · Tầng ${r.floor}</div>
+      <div class="room-price">${fmtMoney(r.price)}/đêm</div>
+      <div style="margin-top:0.5rem">${roomStatusBadge(r.status)}</div>
+    </div>`).join('');
+}
+
+function openRoomDetail(num) {
+  selectedRoom = ROOMS.find(r => r.num === num);
+  document.getElementById('room-detail-title').textContent = `Phòng ${num} – ${selectedRoom.type}`;
+  document.getElementById('room-detail-content').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;font-size:0.85rem">
+      <div><span style="color:var(--slate)">Loại phòng:</span> ${selectedRoom.type}</div>
+      <div><span style="color:var(--slate)">Tầng:</span> ${selectedRoom.floor}</div>
+      <div><span style="color:var(--slate)">Giá:</span> <strong style="color:var(--gold)">${fmtMoney(selectedRoom.price)}/đêm</strong></div>
+      <div><span style="color:var(--slate)">Sức chứa:</span> ${selectedRoom.capacity} người</div>
+      <div><span style="color:var(--slate)">Trạng thái hiện tại:</span> ${roomStatusBadge(selectedRoom.status)}</div>
+    </div>`;
+  document.getElementById('room-status-change').value = selectedRoom.status;
+  openModal('modal-room-detail');
+}
+
+function updateRoomStatus() {
+  if (!selectedRoom) return;
+  const newStatus = document.getElementById('room-status-change').value;
+  if (newStatus.includes('Bảo trì') && selectedRoom.status === 'Đang ở') {
+    showToast('error', 'Không thể bảo trì phòng đang có khách ở'); return;
+  }
+  selectedRoom.status = newStatus;
+  closeModal('modal-room-detail');
+  renderRooms();
+  showToast('success', `Phòng ${selectedRoom.num} đã cập nhật: ${newStatus}`);
+}
+
+// ══════════ BILLING ══════════
+function applyDiscount() {
+  const code = document.getElementById('discount-code').value.trim().toUpperCase();
+  const errEl = document.getElementById('err-discount');
+  if (VALID_DISCOUNTS[code]) {
+    currentDiscount = VALID_DISCOUNTS[code];
+    errEl.style.color = 'var(--green)';
+    errEl.textContent = `✓ Mã hợp lệ – Giảm ${(currentDiscount*100).toFixed(0)}%`;
+    errEl.classList.add('show');
+    showBill();
+  } else {
+    currentDiscount = 0;
+    errEl.style.color = 'var(--red)';
+    errEl.textContent = 'Mã giảm giá đã hết hạn hoặc không hợp lệ';
+    errEl.classList.add('show');
+  }
+}
+
+function showBill() {
+  const roomNum = document.getElementById('bill-room').value.trim();
+  if (!roomNum) { showToast('error', 'Vui lòng nhập số phòng'); return; }
+  const booking = BOOKINGS.find(b => b.room === roomNum && b.status === 'Đang ở');
+  if (!booking) { showToast('error', `Không tìm thấy booking đang ở cho phòng ${roomNum}`); return; }
+
+  currentBillRoom = roomNum;
+  const svcs = SERVICES_BY_ROOM[roomNum] || [];
+  const svcTotal = svcs.reduce((s, v) => s + v.price, 0);
+  const roomPrice = booking.total;
+  const vat = Math.round((roomPrice + svcTotal) * 0.08);
+  const subtotal = roomPrice + svcTotal;
+  const discount = Math.round(subtotal * currentDiscount);
+  const grandTotal = subtotal - discount + vat;
+
+  const itemsHtml = [
+    `<tr><td style="color:var(--slate);padding:0.35rem 0">Tiền phòng (${booking.nights} đêm)</td><td style="text-align:right;padding:0.35rem 0">${fmtMoney(roomPrice)}</td></tr>`,
+    ...svcs.map(s => `<tr><td style="color:var(--slate);padding:0.35rem 0">${s.name}</td><td style="text-align:right;padding:0.35rem 0">${fmtMoney(s.price)}</td></tr>`),
+    vat > 0 ? `<tr><td style="color:var(--slate);padding:0.35rem 0">VAT 8%</td><td style="text-align:right;padding:0.35rem 0">${fmtMoney(vat)}</td></tr>` : '',
+    discount > 0 ? `<tr><td style="color:var(--green);padding:0.35rem 0">Giảm giá ${(currentDiscount*100).toFixed(0)}%</td><td style="text-align:right;color:var(--green);padding:0.35rem 0">-${fmtMoney(discount)}</td></tr>` : '',
+  ].join('');
+
+  document.getElementById('bill-items').innerHTML = itemsHtml;
+  document.getElementById('bill-total').textContent = fmtMoney(grandTotal);
+  document.getElementById('bill-detail').style.display = 'block';
+}
+
+function processPayment(method) {
+  if (method === 'card') { openModal('modal-card-payment'); return; }
+  finalizePayment(method);
+}
+
+function confirmCardPayment() {
+  const num = document.getElementById('card-number').value.trim();
+  const cvv = document.getElementById('card-cvv').value.trim();
+  const otp = document.getElementById('card-otp').value.trim();
+  if (!num || !cvv || !otp) { showToast('error','Vui lòng điền đầy đủ thông tin thẻ'); return; }
+  closeModal('modal-card-payment');
+  finalizePayment('card');
+}
+
+function finalizePayment(method) {
+  const methodName = { cash:'Tiền mặt', card:'Thẻ ngân hàng', transfer:'Chuyển khoản' }[method];
+  const b = BOOKINGS.find(x => x.room === currentBillRoom && x.status === 'Đang ở');
+  if (b) {
+    const txId = 'TXN' + Date.now().toString().slice(-6);
+    const tbody = document.getElementById('transaction-history');
+    const amount = document.getElementById('bill-total').textContent;
+    tbody.insertAdjacentHTML('afterbegin', `
+      <tr><td>${txId}</td><td>${currentBillRoom}</td><td><strong style="color:var(--gold)">${amount}</strong></td>
+      <td>${method==='card'?'<span class="badge badge-blue">Thẻ</span>':method==='cash'?'<span class="badge badge-green">Tiền mặt</span>':'<span class="badge badge-blue">Chuyển khoản</span>'}</td>
+      <td>Vừa xong</td></tr>`);
+    document.getElementById('bill-detail').style.display = 'none';
+    document.getElementById('bill-room').value = '';
+    currentDiscount = 0;
+    document.getElementById('err-discount').classList.remove('show');
+    showToast('success', `Thanh toán ${amount} bằng ${methodName} thành công! Email biên lai đã gửi.`);
+  }
+}
+
+// ══════════ REPORTS ══════════
+function showReport(type) {
+  const display = document.getElementById('report-display');
+  const content = document.getElementById('report-content');
+  display.style.display = 'block';
+  if (type === 'revenue') {
+    content.innerHTML = `
+      <div class="card-title">📊 Báo cáo Doanh thu – Tháng 3/2026</div>
+      <div class="grid-3" style="margin-bottom:1.25rem">
+        <div style="text-align:center;padding:1rem;background:rgba(201,168,76,0.08);border-radius:8px">
+          <div style="font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--gold)">128.5M</div>
+          <div style="font-size:0.78rem;color:var(--slate)">Tổng doanh thu</div>
+        </div>
+        <div style="text-align:center;padding:1rem;background:rgba(76,175,125,0.08);border-radius:8px">
+          <div style="font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--green)">96.2M</div>
+          <div style="font-size:0.78rem;color:var(--slate)">Tiền phòng</div>
+        </div>
+        <div style="text-align:center;padding:1rem;background:rgba(74,144,217,0.08);border-radius:8px">
+          <div style="font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--blue)">32.3M</div>
+          <div style="font-size:0.78rem;color:var(--slate)">Dịch vụ</div>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="showToast('success','Đang xuất file Excel...')">📥 Xuất Excel</button>`;
+  } else if (type === 'occupancy') {
+    content.innerHTML = `
+      <div class="card-title">🏨 Công suất phòng – Tháng 3/2026</div>
+      <div style="margin-bottom:1rem">
+        <div style="display:flex;justify-content:space-between;margin-bottom:0.35rem">
+          <span style="font-size:0.85rem">Tỷ lệ lấp đầy trung bình</span>
+          <strong style="color:var(--gold)">72%</strong>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:72%"></div></div>
+      </div>
+      <table><thead><tr><th>Loại phòng</th><th>Tổng phòng</th><th>Ngày-phòng đã bán</th><th>Công suất</th></tr></thead>
+      <tbody>
+        <tr><td>Standard</td><td>20</td><td>448</td><td><span class="badge badge-green">72.2%</span></td></tr>
+        <tr><td>Deluxe</td><td>24</td><td>566</td><td><span class="badge badge-gold">76.1%</span></td></tr>
+        <tr><td>Suite</td><td>6</td><td>106</td><td><span class="badge badge-blue">57.0%</span></td></tr>
+      </tbody></table>`;
+  } else {
+    content.innerHTML = `
+      <div class="card-title">⭐ Top 10 Khách VIP – Q1/2026</div>
+      <table><thead><tr><th>#</th><th>Tên khách</th><th>Số lần lưu trú</th><th>Tổng chi tiêu</th><th>Phòng hay dùng</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Trần Thị Mai</td><td>8</td><td>42.5M đ</td><td>Suite 305</td></tr>
+        <tr><td>2</td><td>Nguyễn Văn Bình</td><td>6</td><td>28.2M đ</td><td>Deluxe 201</td></tr>
+        <tr><td>3</td><td>Phạm Minh Đức</td><td>5</td><td>18.9M đ</td><td>Deluxe 303</td></tr>
+      </tbody></table>`;
+  }
+}
+
+function addStaff() {
+  const name = document.getElementById('staff-name').value.trim();
+  if (!name) { showToast('error', 'Vui lòng nhập họ tên'); return; }
+  const role = document.getElementById('staff-role').value;
+  const shift = document.getElementById('staff-shift').value;
+  const id = 'NV' + String(Math.floor(Math.random()*9000)+1000).padStart(4,'0');
+  document.getElementById('staff-tbody').insertAdjacentHTML('afterbegin', `
+    <tr><td>${id}</td><td>${name}</td><td>${role}</td><td>${shift.split(' ')[0]+' '+shift.split(' ')[1]}</td><td><span class="badge badge-green">Active</span></td></tr>`);
+  closeModal('modal-new-staff');
+  showToast('success', `Nhân viên ${name} đã được thêm với ID ${id}`);
+}
+
+// ══════════ MODALS ══════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ══════════ TOAST ══════════
+function showToast(type, msg) {
+  const container = document.getElementById('toast-container');
+  const icons = { success:'✓', error:'✕', info:'ℹ' };
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+
+// ══════════ HELPERS ══════════
+function fmtMoney(n) { return n ? n.toLocaleString('vi-VN') + 'đ' : '0đ'; }
+function formatDate(d) { if (!d) return '—'; const [y,m,dd] = d.split('-'); return `${dd}/${m}/${y}`; }
+function statusBadge(s) {
+  const map = { 'Đã xác nhận':'badge-gold', 'Đang ở':'badge-blue', 'Đã hoàn thành':'badge-green', 'Đã hủy':'badge-red' };
+  return `<span class="badge ${map[s]||'badge-slate'}">${s}</span>`;
+}
+function roomStatusBadge(s) {
+  if (s.includes('Trống') || s === 'Trống') return `<span class="badge badge-green">${s}</span>`;
+  if (s.includes('ở')) return `<span class="badge badge-red">${s}</span>`;
+  if (s.includes('Bảo')) return `<span class="badge badge-slate">${s}</span>`;
+  return `<span class="badge badge-gold">${s}</span>`;
+}
+
+
+// ══════════ DASHBOARD ENGINE ══════════
+const REVENUE_7D = [12.4, 15.1, 9.8, 18.5, 22.0, 16.3, 18.5];
+const OCCUPANCY_7D = [58, 64, 52, 71, 78, 69, 72];
+const DAY_LABELS = ['T2','T3','T4','T5','T6','T7','CN'];
+
+let _chartMode = 'revenue';
+let _activityMode = 'ci';
+
+function refreshDashboard() {
+  renderKPIs();
+  renderBarChart(_chartMode);
+  renderDonut();
+  renderActivity(_activityMode);
+  renderAlerts();
+  showToast('info', 'Dashboard đã được làm mới');
+}
+
+function renderKPIs() {
+  const occupied  = ROOMS.filter(r => r.status === 'Đang ở').length;
+  const available = ROOMS.filter(r => r.status === 'Trống').length;
+  const maint     = ROOMS.filter(r => r.status.includes('Bảo')).length;
+  const clean     = ROOMS.filter(r => r.status.includes('dọn')).length;
+  const total     = ROOMS.length;
+  const pct       = Math.round(occupied / total * 100);
+
+  // KPI 1 – Occupied
+  animateNumber('stat-occupied', occupied);
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('occ-bar').style.width = pct + '%';
+  document.getElementById('occ-pct').textContent = pct + '% công suất';
+
+  // KPI 2 – Activity
+  const ciCount = BOOKINGS.filter(b => b.status === 'Đã xác nhận').length;
+  const coCount = BOOKINGS.filter(b => b.status === 'Đang ở').length;
+  animateNumber('stat-activity', ciCount + coCount);
+  document.getElementById('stat-ci-count').textContent = ciCount + ' chờ check-in';
+  document.getElementById('stat-co-count').textContent = coCount + ' chờ check-out';
+
+  // KPI 3 – Revenue
+  document.getElementById('stat-revenue').textContent = '18.5M';
+  document.getElementById('stat-rev-trend').innerHTML = '<span style="color:var(--green)">▲ +12%</span> so với hôm qua';
+
+  // KPI 4 – Available
+  animateNumber('stat-available', available);
+  document.getElementById('stat-maint-count').textContent = maint + ' bảo trì';
+  document.getElementById('stat-clean-count').textContent = clean + ' cần dọn';
+}
+
+function animateNumber(id, target) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  let current = 0;
+  const step = Math.max(1, Math.floor(target / 20));
+  const t = setInterval(() => {
+    current = Math.min(current + step, target);
+    el.textContent = current;
+    if (current >= target) clearInterval(t);
+  }, 40);
+}
+
+function renderBarChart(mode) {
+  _chartMode = mode;
+  document.getElementById('tab-revenue').classList.toggle('active', mode === 'revenue');
+  document.getElementById('tab-occupancy').classList.toggle('active', mode === 'occupancy');
+
+  const data   = mode === 'revenue' ? REVENUE_7D : OCCUPANCY_7D;
+  const maxVal = Math.max(...data);
+  const area   = document.getElementById('bar-chart-area');
+  const labels = document.getElementById('bar-chart-labels');
+  const today  = new Date().getDay(); // 0=Sun
+  const todayIdx = today === 0 ? 6 : today - 1;
+
+  area.innerHTML = '';
+  labels.innerHTML = '';
+
+  data.forEach((val, i) => {
+    const heightPct = maxVal > 0 ? (val / maxVal * 100) : 0;
+    const isToday = i === todayIdx;
+    const displayVal = mode === 'revenue' ? val.toFixed(1) + 'M' : val + '%';
+
+    const col = document.createElement('div');
+    col.className = 'bar-col' + (isToday ? ' bar-today' : '');
+    col.style.flex = '1';
+    col.innerHTML = `
+      <div class="bar-wrap">
+        <div class="bar" style="height:0%" data-h="${heightPct}">
+          <span class="bar-val">${displayVal}</span>
+        </div>
+      </div>`;
+    area.appendChild(col);
+
+    const lbl = document.createElement('div');
+    lbl.style.flex = '1';
+    lbl.innerHTML = `<div class="bar-label" style="${isToday ? 'color:var(--gold);font-weight:600' : ''}">${DAY_LABELS[i]}</div>`;
+    labels.appendChild(lbl);
+  });
+
+  // Animate bars after render
+  requestAnimationFrame(() => {
+    document.querySelectorAll('.bar').forEach(bar => {
+      const h = bar.getAttribute('data-h');
+      setTimeout(() => { bar.style.height = h + '%'; }, 50);
+    });
+  });
+}
+
+function switchChart(mode) { renderBarChart(mode); }
+
+function renderDonut() {
+  const occupied  = ROOMS.filter(r => r.status === 'Đang ở').length;
+  const available = ROOMS.filter(r => r.status === 'Trống').length;
+  const maint     = ROOMS.filter(r => r.status.includes('Bảo')).length;
+  const clean     = ROOMS.filter(r => r.status.includes('dọn')).length;
+  const total     = ROOMS.length;
+  const R         = 50;
+  const CIRC      = 2 * Math.PI * R; // ~314
+
+  // Update center text
+  document.getElementById('donut-center-val').textContent = available;
+
+  // Segments (occupied → maint → clean → available fills rest)
+  const seg = {
+    occ:   occupied  / total,
+    maint: maint     / total,
+    clean: clean     / total,
+  };
+
+  let offset = 0;
+  function setSeg(id, pct, col) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const dash = pct * CIRC;
+    const gap  = CIRC - dash;
+    // Rotate to correct start position
+    const deg = -90 + offset * 360;
+    el.setAttribute('transform', `rotate(${deg} 65 65)`);
+    el.style.stroke = col;
+    setTimeout(() => {
+      el.setAttribute('stroke-dasharray', `${dash} ${gap}`);
+    }, 100);
+    offset += pct;
+  }
+
+  setSeg('donut-occ',   seg.occ,   'var(--red)');
+  setSeg('donut-maint', seg.maint, 'var(--slate)');
+  setSeg('donut-clean', seg.clean, 'var(--gold)');
+
+  // Legend
+  const legend = document.getElementById('donut-legend');
+  legend.innerHTML = [
+    { color:'var(--green)',  label:'Trống',    count: available },
+    { color:'var(--red)',    label:'Đang ở',   count: occupied  },
+    { color:'var(--slate)',  label:'Bảo trì',  count: maint     },
+    { color:'var(--gold)',   label:'Cần dọn',  count: clean     },
+  ].map(item => `
+    <div class="legend-row">
+      <div class="legend-dot" style="background:${item.color}"></div>
+      <span style="flex:1;color:var(--slate)">${item.label}</span>
+      <strong style="color:var(--cream)">${item.count}</strong>
+    </div>`).join('');
+}
+
+function renderActivity(mode) {
+  _activityMode = mode;
+  document.getElementById('tab-ci').classList.toggle('active', mode === 'ci');
+  document.getElementById('tab-co').classList.toggle('active', mode === 'co');
+
+  const tbody = document.getElementById('dash-activity-tbody');
+  let rows;
+
+  if (mode === 'ci') {
+    rows = BOOKINGS.filter(b => b.status === 'Đã xác nhận');
+    tbody.innerHTML = rows.length
+      ? rows.map(b => `
+        <tr>
+          <td><strong style="color:var(--gold)">${b.id}</strong></td>
+          <td>${b.guest}</td>
+          <td><span class="badge badge-blue">${b.room}</span></td>
+          <td><span class="badge badge-gold">Chờ check-in</span></td>
+          <td><button class="btn btn-gold btn-sm" onclick="navigate('checkin')">→</button></td>
+        </tr>`).join('')
+      : '<tr><td colspan="5" style="text-align:center;color:var(--slate);padding:1.5rem">Không có khách chờ check-in</td></tr>';
+  } else {
+    rows = BOOKINGS.filter(b => b.status === 'Đang ở');
+    tbody.innerHTML = rows.length
+      ? rows.map(b => `
+        <tr>
+          <td><strong style="color:var(--gold)">${b.id}</strong></td>
+          <td>${b.guest}</td>
+          <td><span class="badge badge-red">${b.room}</span></td>
+          <td><span class="badge badge-blue">Đang ở</span></td>
+          <td><button class="btn btn-outline btn-sm" onclick="navigate('checkout')">→</button></td>
+        </tr>`).join('')
+      : '<tr><td colspan="5" style="text-align:center;color:var(--slate);padding:1.5rem">Không có khách cần check-out</td></tr>';
+  }
+}
+
+function switchActivity(mode) { renderActivity(mode); }
+
+function renderAlerts() {
+  const container = document.getElementById('dash-alerts');
+  const alerts = [];
+
+  const overdueCheckout = BOOKINGS.filter(b => b.status === 'Đang ở' && new Date(b.checkout) < new Date());
+  if (overdueCheckout.length > 0)
+    alerts.push({ type:'danger', icon:'🚨', msg: `${overdueCheckout.length} booking quá hạn check-out!` });
+
+  const pendingCheckin = BOOKINGS.filter(b => b.status === 'Đã xác nhận').length;
+  if (pendingCheckin > 0)
+    alerts.push({ type:'warn', icon:'⏳', msg: `${pendingCheckin} khách đang chờ check-in hôm nay` });
+
+  const maintRooms = ROOMS.filter(r => r.status.includes('Bảo')).map(r => r.num).join(', ');
+  if (maintRooms)
+    alerts.push({ type:'info', icon:'🔧', msg: `Phòng đang bảo trì: ${maintRooms}` });
+
+  const dirtyRooms = ROOMS.filter(r => r.status.includes('dọn')).length;
+  if (dirtyRooms > 0)
+    alerts.push({ type:'warn', icon:'🧹', msg: `${dirtyRooms} phòng cần dọn dẹp` });
+
+  if (alerts.length === 0)
+    alerts.push({ type:'info', icon:'✅', msg: 'Không có cảnh báo – Mọi thứ ổn định!' });
+
+  container.innerHTML = alerts.map(a => `
+    <div class="alert-item alert-${a.type}">
+      <span>${a.icon}</span>
+      <span style="color:var(--cream)">${a.msg}</span>
+    </div>`).join('');
+}
+
+// Init
+document.getElementById('today-date').textContent = new Date().toLocaleDateString('vi-VN');
+document.getElementById('login-username').addEventListener('keydown', e => e.key === 'Enter' && handleLogin());
+document.getElementById('login-password').addEventListener('keydown', e => e.key === 'Enter' && handleLogin());
+</script>
+</body>
+</html>

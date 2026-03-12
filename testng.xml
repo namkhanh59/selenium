@@ -1,0 +1,59 @@
+<!DOCTYPE suite SYSTEM "http://testng.org/testng-1.0.dtd">
+<suite name="HMS Hotel Management System – Full Test Suite"
+       verbose="2"
+       parallel="none">
+
+    <listeners>
+        <listener class-name="com.hms.utils.AllureListener"/>
+        <listener class-name="com.hms.utils.ExtentReportListener"/>
+        <listener class-name="com.hms.utils.ScreenshotListener"/>
+    </listeners>
+
+    <!-- ── Feature: Authentication ── -->
+    <test name="TC_AUTH – Đăng nhập / Xác thực" preserve-order="true">
+        <groups>
+            <run>
+                <include name="smoke"/>
+                <include name="regression"/>
+                <include name="auth"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.hms.auth.TC_AUTH_LoginTest"/>
+            <class name="com.hms.auth.TC_AUTH_LogoutTest"/>
+            <class name="com.hms.auth.TC_AUTH_RbacTest"/>
+        </classes>
+    </test>
+
+    <!-- ── Feature: Booking ── -->
+    <test name="TC_BOOK – Quản lý Đặt phòng" preserve-order="true">
+        <groups>
+            <run>
+                <include name="regression"/>
+                <include name="booking"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.hms.booking.TC_BOOK_CreateTest"/>
+            <class name="com.hms.booking.TC_BOOK_ValidationTest"/>
+            <class name="com.hms.booking.TC_BOOK_CancelTest"/>
+        </classes>
+    </test>
+
+    <!-- ── Feature: CheckIn/CheckOut ── -->
+    <test name="TC_CHECKIN – Check-in / Check-out" preserve-order="true">
+        <groups>
+            <run>
+                <include name="regression"/>
+                <include name="checkin"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.hms.checkin.TC_CHECKIN_Test"/>
+            <class name="com.hms.checkin.TC_CHECKOUT_Test"/>
+        </classes>
+    </test>
+
+
+
+</suite>

@@ -1,0 +1,8 @@
+com/hms/auth/TC_AUTH_LogoutTest.class
+com/hms/booking/TC_BOOK_CreateTest.class
+com/hms/booking/TC_BOOK_ValidationTest.class
+com/hms/auth/TC_AUTH_RbacTest.class
+com/hms/auth/TC_AUTH_LoginTest.class
+com/hms/booking/TC_BOOK_CancelTest.class
+com/hms/checkin/TC_CHECKIN_Test.class
+com/hms/checkin/TC_CHECKOUT_Test.class

@@ -1,0 +1,188 @@
+# ═══════════════════════════════════════════════════════════════
+# GitLab CI/CD – HMS Selenium Java Test Suite
+# ═══════════════════════════════════════════════════════════════
+
+image: maven:3.9.6-eclipse-temurin-17
+
+variables:
+  MAVEN_OPTS: "-Xmx2048m -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  MAVEN_CLI_OPTS: "--batch-mode --no-transfer-progress"
+  BASE_URL: "http://localhost:3000"
+
+stages:
+  - compile
+  - test
+  - report
+  - deploy
+
+# ── Cache Maven deps ───────────────────────────────────────────
+.maven_cache: &maven_cache
+  cache:
+    key: maven-$CI_COMMIT_REF_SLUG
+    paths:
+      - .m2/repository/
+    policy: pull-push
+
+# ── Compile ────────────────────────────────────────────────────
+compile:
+  stage: compile
+  <<: *maven_cache
+  script:
+    - mvn $MAVEN_CLI_OPTS compile test-compile
+  artifacts:
+    paths:
+      - target/
+    expire_in: 1 hour
+
+# ── Test Template ──────────────────────────────────────────────
+.selenium_test: &selenium_test
+  stage: test
+  image: selenium/standalone-chrome:latest
+  <<: *maven_cache
+  needs: [compile]
+  services:
+    - name: node:20-alpine
+      alias: webapp
+      command: ["sh", "-c", "npm install -g serve && serve /builds/$CI_PROJECT_PATH/src -p 3000"]
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq maven 2>/dev/null || true
+    - mvn $MAVEN_CLI_OPTS dependency:resolve -q
+  variables:
+    DISPLAY: ":99"
+    BASE_URL: "http://webapp:3000"
+  after_script:
+    - echo "Test completed for group $TEST_GROUP on $BROWSER"
+  artifacts:
+    when: always
+    paths:
+      - allure-results/
+      - test-output/
+      - target/surefire-reports/
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
+    expire_in: 7 days
+  retry:
+    max: 1
+    when:
+      - script_failure
+
+# ── Auth Tests ─────────────────────────────────────────────────
+test:auth:chrome:
+  <<: *selenium_test
+  variables:
+    TEST_GROUP: auth
+    BROWSER: chrome
+  script:
+    - mvn $MAVEN_CLI_OPTS test -Dbrowser=chrome -Dheadless=true -Dgroups=auth -Dbase.url=$BASE_URL
+  tags:
+    - docker
+
+test:booking:chrome:
+  <<: *selenium_test
+  variables:
+    TEST_GROUP: booking
+    BROWSER: chrome
+  script:
+    - mvn $MAVEN_CLI_OPTS test -Dbrowser=chrome -Dheadless=true -Dgroups=booking -Dbase.url=$BASE_URL
+  tags:
+    - docker
+
+test:checkin:chrome:
+  <<: *selenium_test
+  variables:
+    TEST_GROUP: checkin
+    BROWSER: chrome
+  script:
+    - mvn $MAVEN_CLI_OPTS test -Dbrowser=chrome -Dheadless=true -Dgroups=checkin -Dbase.url=$BASE_URL
+  tags:
+    - docker
+
+test:billing:chrome:
+  <<: *selenium_test
+  variables:
+    TEST_GROUP: billing
+    BROWSER: chrome
+  script:
+    - mvn $MAVEN_CLI_OPTS test -Dbrowser=chrome -Dheadless=true -Dgroups=billing -Dbase.url=$BASE_URL
+  tags:
+    - docker
+
+# ── Firefox Smoke ─────────────────────────────────────────────
+test:smoke:firefox:
+  <<: *selenium_test
+  image: selenium/standalone-firefox:latest
+  variables:
+    TEST_GROUP: smoke
+    BROWSER: firefox
+  script:
+    - mvn $MAVEN_CLI_OPTS test -P firefox -Dheadless=true -Dgroups=smoke -Dbase.url=$BASE_URL
+  allow_failure: true
+  tags:
+    - docker
+
+# ── Allure Report ─────────────────────────────────────────────
+allure-report:
+  stage: report
+  image: frankescobar/allure-docker-service
+  needs:
+    - job: test:auth:chrome
+      artifacts: true
+    - job: test:booking:chrome
+      artifacts: true
+    - job: test:checkin:chrome
+      artifacts: true
+    - job: test:billing:chrome
+      artifacts: true
+  when: always
+  script:
+    - allure generate allure-results --clean -o allure-report
+  artifacts:
+    paths:
+      - allure-report/
+    expose_as: "Allure HTML Report"
+    expire_in: 30 days
+
+# ── Extent Report ─────────────────────────────────────────────
+extent-report:
+  stage: report
+  needs:
+    - job: test:auth:chrome
+      artifacts: true
+  when: always
+  script:
+    - echo "Extent report generated at test-output/ExtentReport.html"
+  artifacts:
+    paths:
+      - test-output/ExtentReport.html
+    expose_as: "Extent HTML Report"
+    expire_in: 30 days
+
+# ── Deploy GitLab Pages ────────────────────────────────────────
+pages:
+  stage: deploy
+  needs: [allure-report]
+  only:
+    - main
+  script:
+    - mkdir -p public
+    - cp -r allure-report/* public/
+  artifacts:
+    paths:
+      - public
+    expire_in: 30 days
+
+# ── Nightly Full Regression ────────────────────────────────────
+nightly:
+  <<: *selenium_test
+  stage: test
+  image: selenium/standalone-chrome:latest
+  script:
+    - mvn $MAVEN_CLI_OPTS test -Dbrowser=chrome -Dheadless=true -Dbase.url=$BASE_URL
+  only:
+    - schedules
+  artifacts:
+    when: always
+    paths:
+      - allure-results/
+      - test-output/
+    expire_in: 14 days

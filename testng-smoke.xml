@@ -1,0 +1,13 @@
+<!DOCTYPE suite SYSTEM "http://testng.org/testng-1.0.dtd">
+<suite name="HMS – Smoke Test Suite" verbose="1" parallel="false">
+    <test name="Smoke Tests">
+        <groups>
+            <run>
+                <include name="smoke"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.hms.auth.TC_AUTH_LoginTest"/>
+        </classes>
+    </test>
+</suite>
